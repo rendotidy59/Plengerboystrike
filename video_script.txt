@@ -1,0 +1,113 @@
+================================================================================
+  BLINK STRIKE — Naskah Video Demo (60 Detik)
+================================================================================
+
+⏱️  TOTAL DURASI: 60 detik
+🎯  TUJUAN: Menunjukkan masalah, solusi, dan keunikan mekanik
+
+
+──────────────────────────────────────────────────────────────────
+  DETIK 00–10 : PERKENALAN MASALAH
+──────────────────────────────────────────────────────────────────
+
+[LAYAR: Teks "Pernah mengantuk saat kerja / belajar?"]
+
+NARATOR:
+"Kita semua pernah — mata mulai berat, kepala terangguk, konsentrasi
+hilang. Rasa kantuk adalah musuh produktivitas nomor satu."
+
+[LAYAR: Transisi ke layar laptop dengan game]
+
+NARATOR:
+"Tapi bagaimana kalau kita bisa MELAWAN kantuk sambil bermain?"
+
+
+──────────────────────────────────────────────────────────────────
+  DETIK 10–30 : DEMO GAMEPLAY
+──────────────────────────────────────────────────────────────────
+
+[LAYAR: Rekaman layar Blink Strike — pemain terlihat di pojok PIP]
+
+NARATOR:
+"Ini Blink Strike. Game yang kamu kendalikan dengan... KEDIPAN MATA."
+
+[PEMAIN KEDIP NORMAL → proyektil kuning meluncur ke musuh]
+
+NARATOR:
+"Kedip normal = tembak. Proyektil otomatis mengarah ke musuh
+terdekat. Skor +10 untuk setiap musuh yang kena."
+
+[PEMAIN MENGERAKKAN KEPALA KE KIRI & KANAN]
+
+NARATOR:
+"Gerakkan kepala ke kiri dan kanan untuk menghindari musuh.
+Tidak perlu keyboard. Tidak perlu mouse. Hanya wajahmu."
+
+[COMBO MENCAPAI 10 → teks GREAT! muncul]
+
+NARATOR:
+"Raih combo untuk bonus! GREAT di 10x, AWESOME di 20x,
+dan UNSTOPPABLE di 30x."
+
+
+──────────────────────────────────────────────────────────────────
+  DETIK 30–45 : MEKANIK UNIK
+──────────────────────────────────────────────────────────────────
+
+[PEMAIN KEDIP PANJANG → gelombang putih meledak]
+
+NARATOR:
+"Kedip PANJANG untuk serangan area. Semua musuh dalam radius
+100px langsung hancur. Cooldown 3 detik — gunakan dengan bijak."
+
+[LAYAR: Debug panel diperlihatkan — slider EAR digeser]
+
+NARATOR:
+"Panel debug menampilkan data real-time: posisi wajah, status mata,
+dan slider sensitivitas yang bisa diatur sesuai kondisi cahaya."
+
+[LAYAR: Efek visual — layar bergetar, partikel meledak]
+
+NARATOR:
+"Setiap tumbukan memicu efek: partikel, layar bergetar, flash merah,
+dan suara sintesis — semuanya real-time tanpa file audio."
+
+
+──────────────────────────────────────────────────────────────────
+  DETIK 45–55 : TEKNOLOGI & PENUTUP
+──────────────────────────────────────────────────────────────────
+
+[LAYAR: Diagram arsitektur — Python + MediaPipe ↔ WebSocket ↔ React]
+
+NARATOR:
+"Ditenagai MediaPipe untuk deteksi wajah, WebSocket untuk
+komunikasi real-time, dan React Canvas untuk rendering 60 FPS."
+
+[LAYAR: Kembali ke gameplay — skor tinggi, combo besar]
+
+NARATOR:
+"Blink Strike membuktikan: teknologi computer vision bisa
+menjadi kontrol game yang natural, responsif, dan menyenangkan."
+
+
+──────────────────────────────────────────────────────────────────
+  DETIK 55–60 : CALL TO ACTION
+──────────────────────────────────────────────────────────────────
+
+[LAYAR: Logo Blink Strike + teks "Fight Sleep With Blinks"]
+
+NARATOR:
+"Blink Strike — Fight Sleep With Blinks.
+Coba sendiri. Lawan kantukmu. 👁️⚔️"
+
+
+================================================================================
+  CATATAN PRODUKSI
+================================================================================
+
+- Rekam gameplay dengan OBS atau screen recorder bawaan
+- Tambahkan PIP (picture-in-picture) wajah pemain dari webcam
+- Gunakan teks overlay untuk memperjelas mekanik
+- Backsound: musik elektronik ringan (beat 120 BPM)
+- Pastikan pencahayaan cukup agar wajah terlihat di PIP
+- Durasi pastikan tepat 60 detik (±2 detik toleransi)

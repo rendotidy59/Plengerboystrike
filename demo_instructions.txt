@@ -1,0 +1,91 @@
+================================================================================
+  BLINK STRIKE — Fight Sleep With Blinks
+  Petunjuk Demo untuk Juri
+================================================================================
+
+📌 INFORMASI PROYEK
+──────────────────
+Nama Proyek : Blink Strike — Fight Sleep With Blinks
+Kategori    : Web Game / Human-Computer Interaction
+Teknologi   : Python (MediaPipe), React, WebSocket, HTML5 Canvas
+Kontrol     : Kedipan mata & gerakan wajah (tanpa keyboard/mouse)
+
+
+🔗 LINK DEMO (JIKA SUDAH DI-DEPLOY)
+─────────────────────────────────────
+Frontend  : https://blink-strike.vercel.app
+Backend   : wss://blink-strike-backend.onrender.com
+
+> Jika link di atas belum aktif, gunakan petunjuk LOKAL di bawah ini.
+
+
+💻 PETUNJUK LOKAL (JIKA BELUM DI-DEPLOY)
+─────────────────────────────────────────
+
+Prasyarat:
+  - Python 3.9 atau lebih baru
+  - Node.js 18 atau lebih baru
+  - Webcam / kamera laptop berfungsi
+
+Langkah 1 — Backend (deteksi wajah):
+  1. Buka terminal di folder proyek
+  2. cd backend
+  3. pip install -r requirements.txt
+  4. python face_detector.py
+  5. Tunggu hingga muncul: "[*] Webcam open — streaming face_y + blink ..."
+
+Langkah 2 — Frontend (game):
+  1. Buka terminal BARU di folder proyek
+  2. cd frontend
+  3. npm install
+  4. npm start
+  5. Browser terbuka otomatis di http://localhost:3000
+
+Langkah 3 — Mainkan:
+  1. Klik tombol ▶ START GAME
+  2. Izinkan akses kamera saat diminta browser
+  3. Posisikan wajah ~50 cm dari kamera, ruangan terang
+  4. Kedip NORMAL untuk menembak, kedip PANJANG untuk ledakan area
+  5. Gerakkan kepala ke kiri/kanan/atas/bawah untuk menghindari musuh
+
+
+🎮 KONTROL & MEKANIK
+────────────────────
+| Gestur            | Efek Game                          |
+|-------------------|------------------------------------|
+| Kedip normal      | Tembak proyektil ke musuh terdekat |
+| Kedip panjang     | Ledakan area (radius 100px)        |
+| Gerak kepala      | Pindahkan pemain                   |
+| Menguap           | Spawn musuh tambahan               |
+
+- Skor +1  : musuh melewati batas kiri
+- Skor +10 : musuh terkena proyektil / ledakan area
+- Nyawa 3  : game over jika habis, tekan R untuk restart
+- Combo    : 10x GREAT! / 20x AWESOME! / 30x UNSTOPPABLE!
+
+
+🐛 DEBUG PANEL (untuk Juri)
+────────────────────────────
+Panel di kanan layar menampilkan:
+  - face_y      : posisi vertikal hidung (real-time)
+  - EAR         : Eye Aspect Ratio (nilai buka/tutup mata)
+  - Status Mata : Terbuka / Tertutup
+  - Blink terakhir : tipe + jumlah frame
+  - Tanpa blink : detik sejak kedipan terakhir
+  - Slider Sensitivitas EAR (0.10 - 0.40)
+
+
+⚠️ TROUBLESHOOTING
+──────────────────
+| Masalah                        | Solusi                                   |
+|--------------------------------|------------------------------------------|
+| Kamera tidak terdeteksi        | Pastikan tidak ada aplikasi lain memakai kamera |
+| Kedip tidak terdeteksi         | Naikkan slider EAR ke 0.25 - 0.30       |
+| Terlalu sensitif               | Turunkan slider EAR ke 0.12 - 0.15       |
+| WebSocket disconnected         | Refresh halaman frontend                |
+| FPS rendah                     | Tutup aplikasi berat lain               |
+
+
+📞 KONTAK
+─────────
+Jika ada pertanyaan saat demo, silakan hubungi peserta.
