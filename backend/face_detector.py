@@ -1,22 +1,115 @@
 """
-Blink & Strike — Minimal Backend
-================================
-Detects face position (nose) and blinks via webcam,
-streams ONLY `face_y` + `blink` over WebSocket every 0.1 s.
+Blink & Strike — Face Detection Module & Standalone Server
+===========================================================
+Provides the FaceDetector class (used by GestureController)
+and a standalone WebSocket server for direct frontend testing.
 
-Usage:  python face_detector.py
+Usage as a module:
+    from face_detector import FaceDetector
+    detector = FaceDetector()
+    result = detector.process(frame)
+    if detector.has_face(result):
+        lm = detector.get_primary_landmarks(result)
+        x, y = detector.get_landmark_coords(lm, FaceDetector.NOSE_TIP, w, h)
+
+Usage as standalone server:
+    python face_detector.py
 """
 
 import json
-import time
 import asyncio
+import os
 
 import cv2
 import mediapipe as mp
 import numpy as np
 import websockets
 
-# ── Config ──────────────────────────────────────────────
+
+# Path to the downloaded face landmarker model
+_MODEL_PATH = os.path.join(os.path.dirname(__file__), "face_landmarker_v2.task")
+
+
+# ═══════════════════════════════════════════════════════════
+#  FaceDetector Class
+# ═══════════════════════════════════════════════════════════
+
+class FaceDetector:
+    """Wrapper around MediaPipe FaceLandmarker for blink & head tracking."""
+
+    # Eye-contour landmark indices (MediaPipe canonical)
+    LEFT_EYE  = [33, 160, 158, 133, 153, 144]
+    RIGHT_EYE = [362, 385, 387, 263, 373, 380]
+    NOSE_TIP  = 1
+    MOUTH_TOP = 13
+    MOUTH_BOTTOM = 14
+
+    def __init__(self):
+        base_options = mp.tasks.BaseOptions(model_asset_path=_MODEL_PATH)
+        options = mp.tasks.vision.FaceLandmarkerOptions(
+            base_options=base_options,
+            running_mode=mp.tasks.vision.RunningMode.IMAGE,
+            num_faces=1,
+            output_face_blendshapes=False,
+            output_facial_transformation_matrixes=False,
+            min_face_detection_confidence=0.5,
+            min_face_presence_confidence=0.5,
+            min_tracking_confidence=0.5,
+        )
+        self._landmarker = mp.tasks.vision.FaceLandmarker.create_from_options(options)
+
+    def process(self, frame: np.ndarray):
+        """Run MediaPipe on a BGR frame. Returns a FaceLandmarkerResult."""
+        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+        return self._landmarker.detect(mp_image)
+
+    @staticmethod
+    def has_face(result) -> bool:
+        """Check if at least one face was detected."""
+        return bool(result and result.face_landmarks)
+
+    @staticmethod
+    def get_primary_landmarks(result):
+        """Return the NormalizedLandmark list of the first detected face, or None."""
+        if not FaceDetector.has_face(result):
+            return None
+        return result.face_landmarks[0]
+
+    @staticmethod
+    def get_landmark_coords(landmarks, idx: int, frame_w: int, frame_h: int):
+        """Return (x, y) pixel coordinates of a single landmark index."""
+        lm = landmarks[idx]
+        return (lm.x * frame_w, lm.y * frame_h)
+
+    @staticmethod
+    def ear(landmarks, eye_idx, w, h) -> float:
+        """Compute Eye Aspect Ratio for one eye given normalized landmarks."""
+        pts = []
+        for i in eye_idx:
+            lm = landmarks[i]
+            pts.append((lm.x * w, lm.y * h))
+        v1 = np.linalg.norm(np.array(pts[1]) - np.array(pts[5]))
+        v2 = np.linalg.norm(np.array(pts[2]) - np.array(pts[4]))
+        hor = np.linalg.norm(np.array(pts[0]) - np.array(pts[3]))
+        return (v1 + v2) / (2.0 * hor) if hor > 1 else 0.0
+
+    @staticmethod
+    def mar(landmarks, top_idx: int, bottom_idx: int, w: int, h: int) -> float:
+        """Compute Mouth Aspect Ratio (vertical / height)."""
+        top = np.array(FaceDetector.get_landmark_coords(landmarks, top_idx, w, h))
+        bottom = np.array(FaceDetector.get_landmark_coords(landmarks, bottom_idx, w, h))
+        return float(np.linalg.norm(top - bottom)) / h
+
+    def release(self):
+        """Release MediaPipe resources."""
+        self._landmarker.close()
+
+
+# ═══════════════════════════════════════════════════════════
+#  Standalone WebSocket Server  (same data format as before)
+# ═══════════════════════════════════════════════════════════
+
 HOST = "localhost"
 PORT = 8765
 SEND_INTERVAL = 0.1          # seconds between sends
@@ -24,67 +117,37 @@ SEND_INTERVAL = 0.1          # seconds between sends
 EAR_CLOSED = 0.18            # EAR below this  → eyes closed
 LONG_BLINK_FRAMES = 6        # consecutive closed frames for a "long" blink
 
-# MediaPipe face mesh (static, 1 face, refined)
-MP_FACE = mp.solutions.face_mesh
-MESH = MP_FACE.FaceMesh(
-    static_image_mode=False,
-    max_num_faces=1,
-    refine_landmarks=True,
-    min_detection_confidence=0.5,
-    min_tracking_confidence=0.5,
-)
-
-# Eye-contour landmark indices (MediaPipe canonical)
-LEFT_EYE  = [33, 160, 158, 133, 153, 144]
-RIGHT_EYE = [362, 385, 387, 263, 373, 380]
-NOSE_TIP  = 1
-
 # ── State ───────────────────────────────────────────────
 _clients = set()              # connected WebSocket clients
 _blink_closed = 0             # consecutive frames eyes have been closed
 _blink_done = False           # has the current blink already been reported?
-
-
-# ── Helpers ─────────────────────────────────────────────
-
-def _ear(landmarks, eye_idx, w, h):
-    """Eye Aspect Ratio for one eye."""
-    pts = []
-    for i in eye_idx:
-        lm = landmarks.landmark[i]
-        pts.append((lm.x * w, lm.y * h))
-    v1 = np.linalg.norm(np.array(pts[1]) - np.array(pts[5]))
-    v2 = np.linalg.norm(np.array(pts[2]) - np.array(pts[4]))
-    hor = np.linalg.norm(np.array(pts[0]) - np.array(pts[3]))
-    return (v1 + v2) / (2.0 * hor) if hor > 1 else 0.0
+_detector = FaceDetector()    # shared instance
 
 
 def _detect(frame):
-    """Run MediaPipe on one frame → return dict {face_y, blink} or None."""
+    """Run detection on one frame → return dict {face_y, ear, blink, blink_frames} or None."""
     global _blink_closed, _blink_done
 
     h, w = frame.shape[:2]
+    result = _detector.process(frame)
 
-    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-    rgb.flags.writeable = False
-    results = MESH.process(rgb)
-
-    if not results.multi_face_landmarks:
+    if not FaceDetector.has_face(result):
         _blink_closed = 0
         _blink_done = False
         return None
 
-    lm = results.multi_face_landmarks[0]
+    lm = FaceDetector.get_primary_landmarks(result)
 
     # face_y  (0 = top of screen, 1 = bottom)
-    face_y = round(lm.landmark[NOSE_TIP].y, 4)
+    face_y = round(lm[FaceDetector.NOSE_TIP].y, 4)
 
     # blink detection via EAR
-    left  = _ear(lm, LEFT_EYE,  w, h)
-    right = _ear(lm, RIGHT_EYE, w, h)
+    left  = FaceDetector.ear(lm, FaceDetector.LEFT_EYE,  w, h)
+    right = FaceDetector.ear(lm, FaceDetector.RIGHT_EYE, w, h)
     avg_ear = (left + right) / 2.0
 
     blink = None
+    closed_frames = _blink_closed  # save before reset
 
     if avg_ear < EAR_CLOSED:
         _blink_closed += 1
@@ -101,7 +164,7 @@ def _detect(frame):
         "face_y": face_y,
         "ear": round(avg_ear, 4),
         "blink": blink,
-        "blink_frames": _blink_closed if blink else 0,
+        "blink_frames": closed_frames if blink else 0,
     }
 
 
@@ -166,7 +229,7 @@ async def _camera_loop():
             await asyncio.sleep(SEND_INTERVAL)
     finally:
         cap.release()
-        MESH.close()
+        _detector.release()
 
 
 async def _main():

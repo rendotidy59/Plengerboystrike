@@ -7,6 +7,30 @@ import GameOverMenu from './components/GameOverMenu';
 import useGameLogic from './hooks/useGameLogic';
 import './App.css';
 
+// ── Helper: handle both raw and GameEvent WebSocket formats ──
+function parseWsData(raw) {
+  const data = JSON.parse(raw);
+
+  // GameEvent format: { type, timestamp, data: {...} }
+  if (data.type && data.timestamp !== undefined) {
+    const inner = data.data || {};
+    switch (data.type) {
+      case 'blink':
+        return { blink: 'normal', ear: inner.ear ?? 0, face_y: inner.face_y ?? 0.5, blink_frames: inner.blink_frames ?? 0 };
+      case 'mouth_open':
+        return { blink: 'long', ear: inner.ear ?? 0, face_y: inner.face_y ?? 0.5, blink_frames: 0 };
+      case 'position':
+        // y is in [-1, 1] from backend; map to [0, 1] for face_y
+        return { face_y: ((inner.y ?? 0) + 1) / 2, ear: inner.ear ?? 0.25, blink: null, blink_frames: 0 };
+      default:
+        return data;
+    }
+  }
+
+  // Raw format: { face_y, ear, blink, blink_frames } — use as-is
+  return data;
+}
+
 const WS_URL = 'ws://localhost:8765';
 
 export default function App() {
@@ -150,7 +174,7 @@ export default function App() {
 
     ws.onmessage = (msg) => {
       try {
-        const data = JSON.parse(msg.data);
+        const data = parseWsData(msg.data);
         if (data.face_y !== undefined) {
           setFaceY(data.face_y);
         }
